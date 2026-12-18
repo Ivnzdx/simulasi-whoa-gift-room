@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHOA // Stage</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="stage" class="phone-stage">
+    <div class="hud-top">
+      <span class="live-pill">LIVE</span>
+      <span id="trackMeta" class="meta-txt">WHOA • 160 BPM • GBMIN</span>
+      <span id="eraChip" class="era-chip">ERA: 17</span>
+    </div>
+
+    <div class="era-deck">
+      <div class="era-meter">
+        <div id="beatFill" class="beat-fill"></div>
+      </div>
+      <div class="param-strip">
+        <span id="reverbTxt">REVERB: 65%</span>
+        <span id="layerTxt">LAYER: TRACK</span>
+        <span id="modeTxt">AUTO-CYCLE</span>
+      </div>
+    </div>
+
+    <div class="radar-wrap">
+      <img id="centerGif" class="center-gif" alt="Era Visual" />
+      <canvas id="radarCanvas" width="648" height="648"></canvas>
+      <div id="pinBanner" class="pin-banner">PINNED: WHOA (00s left)</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="queueLine" class="queue-line">GIFT QUEUE: kosong • Auto-revert aktif</div>
+      <div class="status-line">
+        <span id="loopInfo">Loop 01/08 • Next 18s</span>
+        <span id="shoutoutTxt">No challenges</span>
+      </div>
+    </div>
+  </main>
+
+  <aside class="controls">
+    <h2>Kontrol</h2>
+    <div class="row">
+      <button id="audioBtn" class="btn-primary">Play Musik</button>
+      <button id="autoCycleBtn">Auto-Cycle: ON</button>
+      <button id="hideControlsBtn">Hide (H)</button>
+    </div>
+    <div class="row">
+      <select id="loopSelect" style="flex:1;"></select>
+    </div>
+    <div class="row">
+      <label class="file-btn">
+        Upload MP3/WAV
+        <input id="fileInput" type="file" accept="audio/*" hidden />
+      </label>
+      <label class="file-btn">
+        Upload GIF
+        <input id="gifInput" type="file" accept="image/gif,image/*" hidden />
+      </label>
+    </div>
+    <div class="row">
+      <input id="viewerName" type="text" value="@andi" style="width:105px;" />
+      <button id="giftSmall">+Kecil</button>
+      <button id="giftMid">+Menengah</button>
+      <button id="giftBig">+Pin 20s</button>
+    </div>
+    <audio id="player" crossorigin="anonymous" loop></audio>
+  </aside>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

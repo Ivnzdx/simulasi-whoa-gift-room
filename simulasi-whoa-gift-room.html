@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHOA // Passive Ambient Synth & Gift Simulator</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --panel: #0c0c11;
+      --panel-2: #14141d;
+      --line: #232331;
+      --text: #f3f3f7;
+      --muted: #8a8a9e;
+      --accent: #38f2d2;
+      --accent-soft: rgba(56, 242, 210, 0.16);
+      --pin: #ff3b5c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 25%, #12121a 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 18px;
+      flex-wrap: wrap;
+    }
+
+    body.hide-controls .controls {
+      display: none;
+    }
+
+    /* Frame 9:16 ala TikTok Live */
+    .phone-stage {
+      width: 390px;
+      height: 694px;
+      border-radius: 26px;
+      border: 1.5px solid var(--line);
+      background: #07070a;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .phone-stage.pinned {
+      border-color: var(--pin);
+      box-shadow: 0 0 0 2px rgba(255, 59, 92, 0.25), 0 24px 70px rgba(0, 0, 0, 0.75);
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      z-index: 3;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 59, 92, 0.16);
+      border: 1px solid rgba(255, 59, 92, 0.45);
+      color: #ff7a90;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .live-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pin);
+    }
+
+    .meta-txt {
+      color: var(--text);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .era-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Synth Deck Atas + Piano */
+    .synth-box {
+      background: linear-gradient(180deg, #2a1d17 0%, #161312 100%);
+      border: 1px solid #3c2c24;
+      border-radius: 12px;
+      padding: 8px;
+      z-index: 3;
+    }
+
+    .piano {
+      position: relative;
+      height: 82px;
+      background: #0d0d12;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+      border: 1px solid #2b2623;
+    }
+
+    .white-keys {
+      display: flex;
+      height: 100%;
+      gap: 2px;
+      padding: 2px;
+    }
+
+    .w-key {
+      flex: 1;
+      background: linear-gradient(180deg, #f4f4f8 0%, #dcdce6 100%);
+      border-radius: 0 0 6px 6px;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #2b2b36;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .b-key {
+      position: absolute;
+      top: 2px;
+      width: 6.2%;
+      height: 58%;
+      background: linear-gradient(180deg, #252530 0%, #0d0d12 100%);
+      border: 1px solid #3c3c4d;
+      border-radius: 0 0 5px 5px;
+      z-index: 3;
+      cursor: pointer;
+      transform: translateX(-50%);
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .w-key:active {
+      transform: translateY(1px);
+    }
+
+    .b-key:active {
+      transform: translate(-50%, 1px);
+    }
+
+    .w-key.active,
+    .b-key.active {
+      background: var(--accent) !important;
+      color: #050507;
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .param-strip {
+      margin-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: #cfc9c4;
+      text-transform: uppercase;
+    }
+
+    /* Radar Tengah (Dipusatkan) */
+    .radar-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      width: 100%;
+      z-index: 2;
+    }
+
+    canvas#radarCanvas {
+      width: 324px;
+      height: 324px;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .pin-banner {
+      position: absolute;
+      bottom: 10px;
+      background: rgba(12, 12, 18, 0.92);
+      border: 1px solid rgba(255, 59, 92, 0.65);
+      color: #ff95a7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .pin-banner.show {
+      display: inline-block;
+    }
+
+    /* Footer Gift Queue */
+    .hud-bottom {
+      background: rgba(12, 12, 17, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .queue-line {
+      font-size: 11px;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-line {
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Panel Kontrol Simulasi */
+    .controls {
+      width: 320px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .controls h2 {
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" class="phone-stage">
+    <div class="hud-top">
+      <span class="live-pill">LIVE</span>
+      <span id="trackMeta" class="meta-txt">WHOA • 160 BPM • GBMIN</span>
+      <span id="eraChip" class="era-chip">ERA: 17</span>
+    </div>
+
+    <div class="synth-box">
+      <div id="piano" class="piano"></div>
+      <div class="param-strip">
+        <span id="reverbTxt">REVERB: 65%</span>
+        <span id="layerTxt">LAYER: PAD+KEYS</span>
+        <span id="modeTxt">AUTO-CYCLE</span>
+      </div>
+    </div>
+
+    <div class="radar-wrap">
+      <canvas id="radarCanvas" width="648" height="648"></canvas>
+      <div id="pinBanner" class="pin-banner">PINNED: WHOA (00s left)</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="queueLine" class="queue-line">GIFT QUEUE: kosong • Auto-revert aktif</div>
+      <div class="status-line">
+        <span id="loopInfo">Loop 01/03 • Next 18s</span>
+        <span id="shoutoutTxt">No challenges</span>
+      </div>
+    </div>
+  </main>
+
+  <aside class="controls">
+    <h2>Kontrol Simulasi</h2>
+
+    <div class="row">
+      <button id="audioBtn" class="btn-primary">Play Ambient</button>
+      <button id="autoCycleBtn">Auto-Cycle: ON</button>
+      <button id="hideControlsBtn">Hide Controls</button>
+    </div>
+
+    <div class="row">
+      <select id="loopSelect" style="flex: 1;">
+        <option value="0">Loop 01: WHOA (Gantung / Gb min)</option>
+        <option value="1">Loop 02: CHANGES (Slowed / Eb min)</option>
+        <option value="2">Loop 03: 17 PAD (Low-fi / C# min)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <input id="viewerName" type="text" value="@andi" style="width: 110px;" placeholder="@user" />
+      <button id="giftSmall">+Gift Kecil (Reverb)</button>
+      <button id="giftMid">+Gift Menengah (Era)</button>
+      <button id="giftBig">+Gift Besar (Pin 20s)</button>
+    </div>
+
+    <p class="note">
+      Antrean maksimal <strong>3 gift</strong>. Klik tuts piano atau tekan <strong>H</strong> untuk menyembunyikan panel kontrol.
+    </p>
+  </aside>
+
+  <script>
+    const LOOPS = [
+      { name: "WHOA • 160 BPM • GBMIN", era: "ERA: 17", layer: "PAD+KEYS", freqs: [369.99, 440.00, 554.37, 659.25] },
+      { name: "CHANGES • 140 BPM • EBMIN", era: "ERA: ?", layer: "SLOW-PAD", freqs: [311.13, 369.99, 466.16, 554.37] },
+      { name: "NIGHTMARE • 128 BPM • C#MIN", era: "ERA: BVF", layer: "DARK-KEYS", freqs: [277.18, 329.63, 415.30, 493.88] }
+    ];
+
+    const CYCLE_MS = 18000;
+    const MAX_QUEUE = 3;
+    const giftQueue = [];
+    let currentLoopIdx = 0;
+    let autoCycle = true;
+    let activeReward = null;
+    let rewardEndsAt = 0;
+    let flashIntensity = 0;
+    let lastCycle = Date.now();
+    let arpTimer = null;
+
+    // Web Audio API (reuse context agar mute/unmute stabil)
+    let ctx = null;
+    let masterGain = null;
+    let filterNode = null;
+    let oscNodes = [];
+    let audioRunning = false;
+
+    const stage = document.getElementById("stage");
+    const pianoEl = document.getElementById("piano");
+    const canvas = document.getElementById("radarCanvas");
+    const rctx = canvas.getContext("2d");
+    const trackMeta = document.getElementById("trackMeta");
+    const eraChip = document.getElementById("eraChip");
+    const reverbTxt = document.getElementById("reverbTxt");
+    const layerTxt = document.getElementById("layerTxt");
+    const modeTxt = document.getElementById("modeTxt");
+    const queueLine = document.getElementById("queueLine");
+    const loopInfo = document.getElementById("loopInfo");
+    const shoutoutTxt = document.getElementById("shoutoutTxt");
+    const pinBanner = document.getElementById("pinBanner");
+
+    // Bangun Piano 2 Oktaf (12 tuts putih + 8 tuts hitam)
+    const whiteNotes = [
+      { label: "C", freq: 261.63 }, { label: "D", freq: 293.66 }, { label: "E", freq: 329.63 },
+      { label: "F", freq: 349.23 }, { label: "G", freq: 392.00 }, { label: "A", freq: 440.00 },
+      { label: "B", freq: 493.88 }, { label: "C5", freq: 523.25 }, { label: "D5", freq: 587.33 },
+      { label: "E5", freq: 659.25 }, { label: "F5", freq: 698.46 }, { label: "G5", freq: 783.99 }
+    ];
+
+    const blackSpecs = [
+      { left: 8.33,  freq: 277.18 },
+      { left: 16.66, freq: 311.13 },
+      { left: 33.33, freq: 369.99 },
+      { left: 41.66, freq: 415.30 },
+      { left: 50.00, freq: 466.16 },
+      { left: 66.66, freq: 554.37 },
+      { left: 75.00, freq: 622.25 },
+      { left: 91.66, freq: 739.99 }
+    ];
+
+    const whiteWrap = document.createElement("div");
+    whiteWrap.className = "white-keys";
+    pianoEl.appendChild(whiteWrap);
+    const allKeys = [];
+
+    function ensureAudioGraph() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!ctx) ctx = new AudioCtx();
+      if (!filterNode) {
+        filterNode = ctx.createBiquadFilter();
+        filterNode.type = "lowpass";
+        filterNode.frequency.value = 1400;
+      }
+      if (!masterGain) {
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.28;
+        filterNode.connect(masterGain);
+        masterGain.connect(ctx.destination);
+      }
+    }
+
+    function pluckNote(freq, el, isAuto = false) {
+      if (audioRunning && ctx && filterNode) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = isAuto ? "sine" : "triangle";
+        osc.frequency.value = freq;
+        const peak = isAuto ? 0.14 : 0.28;
+        g.gain.setValueAtTime(peak, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+        osc.connect(g);
+        g.connect(filterNode);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.68);
+      }
+      if (el) {
+        el.classList.add("active");
+        setTimeout(() => {
+          if (!el.dataset.chordHeld) el.classList.remove("active");
+        }, 360);
+      }
+    }
+
+    whiteNotes.forEach((n) => {
+      const el = document.createElement("div");
+      el.className = "w-key";
+      el.textContent = n.label;
+      el.addEventListener("pointerdown", () => pluckNote(n.freq, el, false));
+      whiteWrap.appendChild(el);
+      allKeys.push({ freq: n.freq, el });
+    });
+
+    blackSpecs.forEach((b) => {
+      const el = document.createElement("div");
+      el.className = "b-key";
+      el.style.left = `${b.left}%`;
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        pluckNote(b.freq, el, false);
+      });
+      pianoEl.appendChild(el);
+      allKeys.push({ freq: b.freq, el });
+    });
+
+    function highlightChord(freqs) {
+      allKeys.forEach((k) => {
+        delete k.el.dataset.chordHeld;
+        k.el.classList.remove("active");
+      });
+      return freqs.map((f) => {
+        const nearest = allKeys.reduce((best, cur) =>
+          Math.abs(cur.freq - f) < Math.abs(best.freq - f) ? cur : best
+        );
+        if (nearest) {
+          nearest.el.dataset.chordHeld = "1";
+          nearest.el.classList.add("active");
+        }
+        return nearest;
+      });
+    }
+
+    async function startAudio() {
+      ensureAudioGraph();
+      if (ctx.state === "suspended") await ctx.resume();
+      masterGain.gain.setTargetAtTime(0.28, ctx.currentTime, 0.05);
+      audioRunning = true;
+      applyLoopAudio(LOOPS[currentLoopIdx]);
+      document.getElementById("audioBtn").textContent = "Mute Ambient";
+    }
+
+    function stopAudio() {
+      oscNodes.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
+      oscNodes = [];
+      if (masterGain && ctx) {
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+      }
+      audioRunning = false;
+      document.getElementById("audioBtn").textContent = "Play Ambient";
+    }
+
+    function applyLoopAudio(loop) {
+      if (!audioRunning || !ctx || !filterNode) return;
+      oscNodes.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
+      oscNodes = loop.freqs.map((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i % 2 === 0 ? "triangle" : "sine";
+        osc.frequency.value = i === 0 ? f / 2 : f;
+        g.gain.value = 0.22 / loop.freqs.length;
+        osc.connect(g);
+        g.connect(filterNode);
+        osc.start();
+        return osc;
+      });
+    }
+
+    function setLoop(idx, fromPin = false) {
+      currentLoopIdx = ((idx % LOOPS.length) + LOOPS.length) % LOOPS.length;
+      const loop = LOOPS[currentLoopIdx];
+      trackMeta.textContent = loop.name;
+      eraChip.textContent = loop.era;
+      layerTxt.textContent = `LAYER: ${fromPin ? "PINNED-" : ""}${loop.layer}`;
+      document.getElementById("loopSelect").value = String(currentLoopIdx);
+
+      const chordKeys = highlightChord(loop.freqs);
+      applyLoopAudio(loop);
+
+      if (arpTimer) clearInterval(arpTimer);
+      let step = 0;
+      arpTimer = setInterval(() => {
+        const target = chordKeys[step % chordKeys.length];
+        if (target) pluckNote(target.freq, target.el, true);
+        step++;
+      }, 1450);
+    }
+
+    function enqueueGift(tier) {
+      if (giftQueue.length >= MAX_QUEUE) return;
+      const user = (document.getElementById("viewerName").value || "@viewer").trim();
+      const map = {
+        small: { label: "REVERB+", dur: 8000, reverb: "85%", cutoff: 1650 },
+        mid:   { label: "ERA-SHIFT", dur: 12000, reverb: "75%", cutoff: 1350, loopIdx: 1 },
+        big:   { label: "PIN-LOOP", dur: 20000, reverb: "90%", cutoff: 1850, loopIdx: 0, pin: true }
+      };
+      giftQueue.push({ user, tier, ...map[tier] });
+      renderQueue();
+      if (!activeReward) consumeNextGift();
+    }
+
+    function consumeNextGift() {
+      if (giftQueue.length === 0) {
+        activeReward = null;
+        stage.classList.remove("pinned");
+        pinBanner.classList.remove("show");
+        reverbTxt.textContent = "REVERB: 65%";
+        shoutoutTxt.textContent = "No challenges";
+        lastCycle = Date.now();
+        if (filterNode && ctx) filterNode.frequency.setTargetAtTime(1400, ctx.currentTime, 0.2);
+        renderQueue();
+        return;
+      }
+
+      activeReward = giftQueue.shift();
+      rewardEndsAt = Date.now() + activeReward.dur;
+      flashIntensity = 1;
+      reverbTxt.textContent = `REVERB: ${activeReward.reverb}`;
+      shoutoutTxt.textContent = `${activeReward.user} (${activeReward.label})`;
+
+      if (typeof activeReward.loopIdx === "number") {
+        setLoop(activeReward.loopIdx, Boolean(activeReward.pin));
+      }
+      if (activeReward.pin) {
+        stage.classList.add("pinned");
+        pinBanner.classList.add("show");
+      } else {
+        stage.classList.remove("pinned");
+        pinBanner.classList.remove("show");
+      }
+      if (filterNode && ctx) filterNode.frequency.setTargetAtTime(activeReward.cutoff, ctx.currentTime, 0.2);
+      renderQueue();
+    }
+
+    function renderQueue() {
+      if (giftQueue.length === 0) {
+        queueLine.textContent = activeReward
+          ? `ACTIVE: ${activeReward.user} • ${activeReward.label}`
+          : "GIFT QUEUE: kosong • Auto-revert aktif";
+        return;
+      }
+      const list = giftQueue.map((g, i) => `[${i + 1}] ${g.user} (${g.label})`).join("  ");
+      queueLine.textContent = `GIFT QUEUE: ${list}`;
+    }
+
+    function tickState() {
+      const now = Date.now();
+
+      if (activeReward) {
+        const rem = Math.max(0, Math.ceil((rewardEndsAt - now) / 1000));
+        loopInfo.textContent = `Loop 0${currentLoopIdx + 1}/0${LOOPS.length} • Reward ${rem}s`;
+        if (activeReward.pin) {
+          pinBanner.textContent = `PINNED: ${LOOPS[currentLoopIdx].name.split("•")[0].trim()} (${rem}s left)`;
+        }
+        if (now >= rewardEndsAt) consumeNextGift();
+      } else if (autoCycle) {
+        const elapsed = now - lastCycle;
+        const rem = Math.max(0, Math.ceil((CYCLE_MS - elapsed) / 1000));
+        loopInfo.textContent = `Loop 0${currentLoopIdx + 1}/0${LOOPS.length} • Next ${rem}s`;
+        if (elapsed >= CYCLE_MS) {
+          lastCycle = now;
+          setLoop(currentLoopIdx + 1);
+        }
+      } else {
+        loopInfo.textContent = `Loop 0${currentLoopIdx + 1}/0${LOOPS.length} • Manual`;
+      }
+    }
+
+    let angle = 0;
+    function drawRadar() {
+      tickState();
+      const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
+      rctx.clearRect(0, 0, w, h);
+
+      rctx.strokeStyle = "rgba(255,255,255,0.12)";
+      rctx.lineWidth = 2;
+      [110, 195, 255].forEach((r) => {
+        rctx.beginPath();
+        rctx.arc(cx, cy, r, 0, Math.PI * 2);
+        rctx.stroke();
+      });
+
+      if (flashIntensity > 0.02) {
+        rctx.strokeStyle = `rgba(56, 242, 210, ${flashIntensity * 0.8})`;
+        rctx.lineWidth = 8;
+        rctx.beginPath();
+        rctx.arc(cx, cy, 276 - flashIntensity * 20, 0, Math.PI * 2);
+        rctx.stroke();
+        flashIntensity *= 0.94;
+      }
+
+      const bars = 72;
+      for (let i = 0; i < bars; i++) {
+        const a = (i / bars) * Math.PI * 2;
+        const amp = 24 + Math.sin(a * 6 + angle * 2.4) * 18 + Math.cos(a * 3 - angle) * 12;
+        const r1 = 155;
+        const r2 = r1 + Math.max(8, amp);
+        rctx.strokeStyle = activeReward?.pin ? "rgba(255, 59, 92, 0.72)" : "rgba(56, 242, 210, 0.65)";
+        rctx.lineWidth = 4;
+        rctx.beginPath();
+        rctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        rctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        rctx.stroke();
+      }
+
+      angle += activeReward ? 0.025 : 0.014;
+      rctx.strokeStyle = "#ffffff";
+      rctx.lineWidth = 3;
+      rctx.beginPath();
+      rctx.moveTo(cx, cy);
+      rctx.lineTo(cx + Math.cos(angle) * 255, cy + Math.sin(angle) * 255);
+      rctx.stroke();
+
+      requestAnimationFrame(drawRadar);
+    }
+
+    function toggleControls() {
+      const hidden = document.body.classList.toggle("hide-controls");
+      document.getElementById("hideControlsBtn").textContent = hidden ? "Show Controls" : "Hide Controls";
+    }
+
+    document.getElementById("audioBtn").addEventListener("click", () => {
+      audioRunning ? stopAudio() : startAudio();
+    });
+    document.getElementById("autoCycleBtn").addEventListener("click", (e) => {
+      autoCycle = !autoCycle;
+      lastCycle = Date.now();
+      e.target.textContent = `Auto-Cycle: ${autoCycle ? "ON" : "OFF"}`;
+      modeTxt.textContent = autoCycle ? "AUTO-CYCLE" : "MANUAL-LOCK";
+    });
+    document.getElementById("hideControlsBtn").addEventListener("click", toggleControls);
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "h" && document.activeElement.tagName !== "INPUT") {
+        toggleControls();
+      }
+    });
+    document.getElementById("loopSelect").addEventListener("change", (e) => {
+      lastCycle = Date.now();
+      setLoop(Number(e.target.value));
+    });
+    document.getElementById("giftSmall").addEventListener("click", () => enqueueGift("small"));
+    document.getElementById("giftMid").addEventListener("click", () => enqueueGift("mid"));
+    document.getElementById("giftBig").addEventListener("click", () => enqueueGift("big"));
+
+    setLoop(0);
+    drawRadar();
+  </script>
+</body>
+</html>
