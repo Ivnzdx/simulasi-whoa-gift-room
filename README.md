@@ -14,7 +14,5 @@ Interactive 9:16 music & gift-simulation stage (XXXTentacion theme) designed for
 - `app.js` — Audio playback, Web Audio API visualizer, and gift queue logic
 - `assets/` & `audio/` — Visual/MIDI/audio assets used locally during dry runs
 
-## Run Locally
-```bash
-npm install
-node server.js
+live demo:
+https://ivnzdx.github.io/simulasi-whoa-gift-room/
